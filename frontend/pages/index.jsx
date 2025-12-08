@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ||
   "https://optml-mvp.onrender.com"; // <- put your real Render backend URL here
 
 export default function HomePage() {
