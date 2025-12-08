@@ -1,23 +1,28 @@
-// Super simple in-memory data store for MVP
-// Later we can swap this to Supabase/Postgres.
+const store = {};
 
-const readingsByUser = {}; // { [userId]: [reading, ...] }
-
+/**
+ * Save one reading for a user
+ */
 function addReading(userId, reading) {
-  if (!readingsByUser[userId]) {
-    readingsByUser[userId] = [];
+  if (!store[userId]) {
+    store[userId] = [];
   }
-  readingsByUser[userId].push(reading);
 
-  // Keep only latest 200 for safety
-  if (readingsByUser[userId].length > 200) {
-    readingsByUser[userId].shift();
+  // newest first
+  store[userId].unshift(reading);
+
+  // cap history per user
+  if (store[userId].length > 200) {
+    store[userId].length = 200;
   }
 }
 
+/**
+ * Get latest readings for a user
+ */
 function getLatestReadings(userId, limit = 20) {
-  const list = readingsByUser[userId] || [];
-  return list.slice(-limit).reverse();
+  if (!store[userId]) return [];
+  return store[userId].slice(0, limit);
 }
 
 module.exports = {
