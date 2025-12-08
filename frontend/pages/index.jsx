@@ -1,149 +1,116 @@
-import { useState, useEffect } from 'react';
+import { useState } from "react";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000';
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  "https://optml-mvp.onrender.com"; // <- put your real Render backend URL here
 
-export default function Home() {
-  const [userId, setUserId] = useState('');
-  const [connectUrl, setConnectUrl] = useState(null);
-  const [status, setStatus] = useState('');
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem('optml_user_id');
-    if (saved) setUserId(saved);
-  }, []);
+export default function HomePage() {
+  const [userId, setUserId] = useState("");
+  const [connectUrl, setConnectUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSaveUser = () => {
-    if (!userId) return;
-    window.localStorage.setItem('optml_user_id', userId);
-    setStatus('User ID saved. You can connect your wearable now.');
+    if (!userId.trim()) {
+      alert("Enter a user ID first (e.g. mitz-001)");
+      return;
+    }
+    localStorage.setItem("optml-user-id", userId.trim());
+    alert(`Saved user ID: ${userId.trim()}`);
   };
 
   const handleGetConnectLink = async () => {
-    if (!userId) {
-      setStatus('Enter a user ID first');
+    if (!userId.trim()) {
+      alert("Enter a user ID first (e.g. mitz-001)");
       return;
     }
 
+    setLoading(true);
+    setError(null);
+    setConnectUrl(null);
+
     try {
-      setStatus('Requesting Terra connect link...');
       const res = await fetch(
-        `${API_BASE}/api/auth/connect-link?userId=${encodeURIComponent(
-          userId
+        `${API_BASE_URL}/api/auth/connect-link?userId=${encodeURIComponent(
+          userId.trim()
         )}`
       );
+
       const data = await res.json();
-      if (data.connectUrl) {
-        setConnectUrl(data.connectUrl);
-        setStatus('Connect link ready. Open it to link your device.');
-      } else {
-        setStatus('Failed to get connect link.');
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to get Terra connect link");
       }
-    } catch (err) {
-      console.error(err);
-      setStatus('Error getting connect link.');
+
+      if (!data.connectUrl) {
+        throw new Error("No connectUrl returned from backend");
+      }
+
+      setConnectUrl(data.connectUrl);
+    } catch (err: any) {
+      console.error("Error getting Terra connect link:", err);
+      setError(err.message || "Unknown error");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const goToDashboard = () => {
-    window.location.href = '/dashboard';
+  const handleOpenWidget = () => {
+    if (!connectUrl) return;
+    window.open(connectUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const handleGoToDashboard = () => {
+    if (!userId.trim()) {
+      alert("Enter a user ID first (e.g. mitz-001)");
+      return;
+    }
+    window.location.href = `/dashboard?userId=${encodeURIComponent(
+      userId.trim()
+    )}`;
   };
 
   return (
     <main
       style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        gap: "1rem",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "2rem",
+        fontFamily: "system-ui, sans-serif",
       }}
     >
-      <div
-        style={{
-          maxWidth: 480,
-          width: '100%',
-          padding: 24,
-          borderRadius: 16,
-          boxShadow: '0 10px 30px rgba(0,0,0,0.08)'
-        }}
-      >
-        <h1>OPTML Health Dashboard MVP</h1>
-        <p style={{ color: '#555' }}>
-          Step 1: choose a <strong>user ID</strong>. Step 2: connect your
-          wearable. Step 3: view your <strong>dashboard</strong>.
+      <h1>OPTML Terra MVP</h1>
+      <p>Connect your wearable and view your data.</p>
+
+      <input
+        type="text"
+        placeholder="User ID (e.g. mitz-001)"
+        value={userId}
+        onChange={(e) => setUserId(e.target.value)}
+        style={{ padding: "0.5rem", width: "260px" }}
+      />
+
+      <button onClick={handleSaveUser}>Save user ID</button>
+
+      <button onClick={handleGetConnectLink} disabled={loading}>
+        {loading ? "Getting Terra link..." : "Get Terra connect link"}
+      </button>
+
+      {error && (
+        <p style={{ color: "red", maxWidth: "320px", textAlign: "center" }}>
+          {error}
         </p>
+      )}
 
-        <label style={{ display: 'block', marginTop: 16 }}>
-          <span>User ID</span>
-          <input
-            style={{
-              display: 'block',
-              width: '100%',
-              padding: '8px 10px',
-              marginTop: 4,
-              borderRadius: 8,
-              border: '1px solid #ccc'
-            }}
-            value={userId}
-            onChange={(e) => setUserId(e.target.value)}
-            placeholder="e.g. mitz-001"
-          />
-        </label>
+      {connectUrl && (
+        <button onClick={handleOpenWidget}>Open Terra Connect widget</button>
+      )}
 
-        <button
-          style={{
-            marginTop: 12,
-            padding: '8px 14px',
-            borderRadius: 999,
-            border: 'none',
-            cursor: 'pointer'
-          }}
-          onClick={handleSaveUser}
-        >
-          Save user
-        </button>
-
-        <hr style={{ margin: '20px 0' }} />
-
-        <button
-          style={{
-            padding: '10px 16px',
-            borderRadius: 999,
-            border: 'none',
-            cursor: 'pointer'
-          }}
-          onClick={handleGetConnectLink}
-        >
-          Get Terra connect link
-        </button>
-
-        {connectUrl && (
-          <div style={{ marginTop: 12 }}>
-            <p>Connect your wearable:</p>
-            <a href={connectUrl} target="_blank" rel="noreferrer">
-              Open Terra Connect
-            </a>
-          </div>
-        )}
-
-        <hr style={{ margin: '20px 0' }} />
-
-        <button
-          style={{
-            padding: '10px 16px',
-            borderRadius: 999,
-            border: 'none',
-            cursor: 'pointer'
-          }}
-          onClick={goToDashboard}
-        >
-          Go to dashboard
-        </button>
-
-        {status && (
-          <p style={{ marginTop: 12, fontSize: 14, color: '#555' }}>{status}</p>
-        )}
-      </div>
+      <button onClick={handleGoToDashboard}>Go to dashboard</button>
     </main>
   );
 }
