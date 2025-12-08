@@ -1,25 +1,34 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
-const API_BASE_URL =
-  "https://optml-mvp.onrender.com"; // <- put your real Render backend URL here
+const API_BASE_URL = "https://optml-mvp.onrender.com"; // <- put your real Render backend URL here
 
 export default function HomePage() {
   const [userId, setUserId] = useState("");
-  const [connectUrl, setConnectUrl] = useState<string | null>(null);
+  const [connectUrl, setConnectUrl] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+
+  // Optional: load saved user ID from localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("optml-user-id");
+      if (saved) setUserId(saved);
+    }
+  }, []);
 
   const handleSaveUser = () => {
-    if (!userId.trim()) {
+    const trimmed = userId.trim();
+    if (!trimmed) {
       alert("Enter a user ID first (e.g. mitz-001)");
       return;
     }
-    localStorage.setItem("optml-user-id", userId.trim());
-    alert(`Saved user ID: ${userId.trim()}`);
+    localStorage.setItem("optml-user-id", trimmed);
+    alert(`Saved user ID: ${trimmed}`);
   };
 
   const handleGetConnectLink = async () => {
-    if (!userId.trim()) {
+    const trimmed = userId.trim();
+    if (!trimmed) {
       alert("Enter a user ID first (e.g. mitz-001)");
       return;
     }
@@ -31,7 +40,7 @@ export default function HomePage() {
     try {
       const res = await fetch(
         `${API_BASE_URL}/api/auth/connect-link?userId=${encodeURIComponent(
-          userId.trim()
+          trimmed
         )}`
       );
 
@@ -46,7 +55,7 @@ export default function HomePage() {
       }
 
       setConnectUrl(data.connectUrl);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error getting Terra connect link:", err);
       setError(err.message || "Unknown error");
     } finally {
@@ -60,13 +69,12 @@ export default function HomePage() {
   };
 
   const handleGoToDashboard = () => {
-    if (!userId.trim()) {
+    const trimmed = userId.trim();
+    if (!trimmed) {
       alert("Enter a user ID first (e.g. mitz-001)");
       return;
     }
-    window.location.href = `/dashboard?userId=${encodeURIComponent(
-      userId.trim()
-    )}`;
+    window.location.href = `/dashboard?userId=${encodeURIComponent(trimmed)}`;
   };
 
   return (
