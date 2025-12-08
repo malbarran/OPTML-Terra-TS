@@ -5,7 +5,6 @@ const router = express.Router();
 
 /**
  * GET /api/auth/connect-link?userId=some-id
- * Creates a Terra widget session and returns the connect URL.
  */
 router.get('/connect-link', async (req, res) => {
   const { userId } = req.query;
@@ -19,17 +18,16 @@ router.get('/connect-link', async (req, res) => {
       'https://api.tryterra.co/v2/auth/generateWidgetSession',
       {
         reference_id: userId,
-        // you can filter providers later if you want
         language: 'en',
         auth_success_redirect_url: process.env.TERRA_SUCCESS_URL,
-        auth_failure_redirect_url: process.env.TERRA_FAILURE_URL
+        auth_failure_redirect_url: process.env.TERRA_FAILURE_URL,
       },
       {
         headers: {
           'x-api-key': process.env.TERRA_API_KEY,
           'dev-id': process.env.TERRA_DEV_ID,
-          'Content-Type': 'application/json'
-        }
+          'Content-Type': 'application/json',
+        },
       }
     );
 

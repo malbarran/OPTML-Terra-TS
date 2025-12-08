@@ -11,7 +11,6 @@ function handleWebhook(req, res) {
   console.log('terra-signature:', terraSig);
   console.log('payload keys:', Object.keys(payload));
 
-  // Terra usually gives you the user here
   const userId =
     payload.user?.reference_id ||
     payload.user?.user_id ||
@@ -23,9 +22,8 @@ function handleWebhook(req, res) {
   const reading = {
     timestamp: new Date().toISOString(),
     source: payload.user?.provider || payload.provider || 'terra',
-    raw: payload, // keep EVERYTHING for now
+    raw: payload,
     metrics: {
-      // we’ll refine this later; for now just placeholder
       steps:
         payload.data?.steps ??
         payload.summary?.steps ??
@@ -41,19 +39,18 @@ function handleWebhook(req, res) {
       heart_rate:
         payload.data?.hr ??
         payload.data?.heart_rate ??
-        null
-    }
+        null,
+    },
   };
 
   addReading(userId, reading);
 
   console.log(`Saved reading for user ${userId}`);
 
-  // For now, we skip verifying terra-signature and always return 200
   return res.status(200).json({ ok: true });
 }
 
-// Accept both /api/terra and /api/terra/webhook
+// Support both /api/terra and /api/terra/webhook
 router.post('/', handleWebhook);
 router.post('/webhook', handleWebhook);
 

@@ -27,5 +27,5 @@ function getLatestReadings(userId, limit = 20) {
 
 module.exports = {
   addReading,
-  getLatestReadings
+  getLatestReadings,
 };
