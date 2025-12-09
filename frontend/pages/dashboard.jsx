@@ -1,34 +1,54 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
 
-const API_BASE_URL = "https://optml-mvp.onrender.com"; // same as index.jsx backend URL
+const API_BASE_URL = "https://optml-mvp.onrender.com"; // same as index.jsx
 
-function extractMetrics(reading) {
-  if (!reading || !reading.raw) return {};
+function buildDayRows(readings) {
+  const dayMap = new Map();
+  const today = new Date();
 
-  const raw = reading.raw;
-  const dataArr = Array.isArray(raw.data) ? raw.data : [];
-  const first = dataArr[0] || {};
-  const metadata = first.metadata || {};
-  const distance = first.distance_data || {};
-  const calories = first.calories_data || {};
+  readings.forEach((reading) => {
+    if (!reading || !reading.raw) return;
+    const raw = reading.raw;
+    const dataArr = Array.isArray(raw.data) ? raw.data : [];
 
-  return {
-    date: metadata.start_time || reading.timestamp,
-    steps: distance.steps,
-    bmrCalories: calories.BMR_calories,
-    totalCalories: calories.total_burned_calories,
-  };
+    dataArr.forEach((d) => {
+      const metadata = d.metadata || {};
+      const dateStr = metadata.start_time || reading.timestamp;
+      const date = new Date(dateStr);
+      if (isNaN(date)) return;
+      // Skip future days
+      if (date > today) return;
+
+      const distance = d.distance_data || {};
+      const calories = d.calories_data || {};
+
+      const key = date.toISOString().slice(0, 10); // yyyy-mm-dd
+
+      // Last write wins if duplicate date; you could also merge
+      dayMap.set(key, {
+        date,
+        source: reading.source || (raw.user && raw.user.provider) || "unknown",
+        steps: distance.steps,
+        bmrCalories: calories.BMR_calories,
+        totalCalories: calories.total_burned_calories,
+      });
+    });
+  });
+
+  const rows = Array.from(dayMap.values());
+  rows.sort((a, b) => b.date - a.date); // newest first
+  return rows;
 }
 
 export default function DashboardPage() {
   const router = useRouter();
   const [userId, setUserId] = useState("");
-  const [readings, setReadings] = useState([]);
+  const [dayRows, setDayRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Get userId from query or localStorage
+  // Resolve userId
   useEffect(() => {
     if (!router.isReady) return;
 
@@ -55,7 +75,7 @@ export default function DashboardPage() {
     setUserId(id);
   }, [router.isReady, router.query.userId]);
 
-  // Fetch readings when we have a userId
+  // Fetch readings
   useEffect(() => {
     if (!userId) return;
 
@@ -75,7 +95,8 @@ export default function DashboardPage() {
           throw new Error(data.error || "Failed to fetch readings");
         }
 
-        setReadings(Array.isArray(data.readings) ? data.readings : []);
+        const readings = Array.isArray(data.readings) ? data.readings : [];
+        setDayRows(buildDayRows(readings));
       } catch (err) {
         console.error("Error fetching readings:", err);
         setError(err.message || "Unknown error");
@@ -114,11 +135,11 @@ export default function DashboardPage() {
         </p>
       )}
 
-      {!loading && !error && readings.length === 0 && (
-        <p>No readings found yet. Make sure the device has synced via Terra.</p>
+      {!loading && !error && dayRows.length === 0 && (
+        <p>No daily data yet. Make sure the device has synced via Terra.</p>
       )}
 
-      {!loading && !error && readings.length > 0 && (
+      {!loading && !error && dayRows.length > 0 && (
         <section
           style={{
             marginTop: "1.5rem",
@@ -127,37 +148,36 @@ export default function DashboardPage() {
             maxWidth: "640px",
           }}
         >
-          {readings.map((reading, index) => {
-            const m = extractMetrics(reading);
-            return (
-              <div
-                key={index}
-                style={{
-                  border: "1px solid #ddd",
-                  borderRadius: "0.75rem",
-                  padding: "1rem",
-                }}
-              >
-                <p style={{ fontSize: "0.85rem", opacity: 0.7 }}>
-                  Source: {reading.source || "unknown"}
-                </p>
-                <p style={{ fontWeight: "bold" }}>
-                  Date: {m.date ? new Date(m.date).toLocaleString() : "N/A"}
-                </p>
-                <p>Steps: {m.steps != null ? m.steps : "N/A"}</p>
-                <p>
-                  BMR calories:{" "}
-                  {m.bmrCalories != null ? m.bmrCalories.toFixed(1) : "N/A"}
-                </p>
-                <p>
-                  Total burned calories:{" "}
-                  {m.totalCalories != null
-                    ? m.totalCalories.toFixed(1)
-                    : "N/A"}
-                </p>
-              </div>
-            );
-          })}
+          {dayRows.map((row, index) => (
+            <div
+              key={index}
+              style={{
+                border: "1px solid #ddd",
+                borderRadius: "0.75rem",
+                padding: "1rem",
+              }}
+            >
+              <p style={{ fontSize: "0.85rem", opacity: 0.7 }}>
+                Source: {row.source}
+              </p>
+              <p style={{ fontWeight: "bold" }}>
+                Date: {row.date.toLocaleDateString()}
+              </p>
+              <p>Steps: {row.steps != null ? row.steps : "N/A"}</p>
+              <p>
+                BMR calories:{" "}
+                {row.bmrCalories != null
+                  ? row.bmrCalories.toFixed(1)
+                  : "N/A"}
+              </p>
+              <p>
+                Total burned calories:{" "}
+                {row.totalCalories != null
+                  ? row.totalCalories.toFixed(1)
+                  : "N/A"}
+              </p>
+            </div>
+          ))}
         </section>
       )}
     </main>
