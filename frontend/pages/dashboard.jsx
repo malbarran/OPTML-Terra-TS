@@ -1,39 +1,59 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
 
-const API_BASE_URL = "https://optml-mvp.onrender.com"; // same as index.jsx
+const API_BASE_URL = "http://3.9.23.74:4000"; // Backend running on machine IP
 
 function buildDayRows(readings) {
   const dayMap = new Map();
   const today = new Date();
 
   readings.forEach((reading) => {
-    if (!reading || !reading.raw) return;
-    const raw = reading.raw;
-    const dataArr = Array.isArray(raw.data) ? raw.data : [];
+    if (!reading || !reading.metrics) return;
+    
+    const dateStr = reading.date || reading.timestamp;
+    const date = new Date(dateStr);
+    if (isNaN(date)) return;
+    // Skip future days
+    if (date > today) return;
 
-    dataArr.forEach((d) => {
-      const metadata = d.metadata || {};
-      const dateStr = metadata.start_time || reading.timestamp;
-      const date = new Date(dateStr);
-      if (isNaN(date)) return;
-      // Skip future days
-      if (date > today) return;
+    const key = date.toISOString().slice(0, 10); // yyyy-mm-dd
+    
+    // Merge metrics if we already have data for this day
+    const existing = dayMap.get(key) || {
+      date,
+      source: reading.source || "unknown",
+      steps: null,
+      calories: null,
+      distance: null,
+      bmrCalories: null,
+      restingHr: null,
+      hrv: null,
+      sleepHours: null,
+      readinessScore: null,
+    };
 
-      const distance = d.distance_data || {};
-      const calories = d.calories_data || {};
+    // Update with new data
+    const metrics = reading.metrics;
+    if (metrics.activity) {
+      existing.steps = metrics.activity.steps || existing.steps;
+      existing.calories = metrics.activity.calories || existing.calories;
+      existing.distance = metrics.activity.distance || existing.distance;
+    }
+    if (metrics.heart) {
+      existing.restingHr = metrics.heart.resting_hr || existing.restingHr;
+      existing.hrv = metrics.heart.hrv_rmssd || existing.hrv;
+    }
+    if (metrics.sleep) {
+      existing.sleepHours = metrics.sleep.total_sleep || existing.sleepHours;
+    }
+    if (metrics.body) {
+      existing.bmrCalories = metrics.body.bmr || existing.bmrCalories;
+    }
+    if (metrics.readiness) {
+      existing.readinessScore = metrics.readiness.readiness_score || existing.readinessScore;
+    }
 
-      const key = date.toISOString().slice(0, 10); // yyyy-mm-dd
-
-      // Last write wins if duplicate date; you could also merge
-      dayMap.set(key, {
-        date,
-        source: reading.source || (raw.user && raw.user.provider) || "unknown",
-        steps: distance.steps,
-        bmrCalories: calories.BMR_calories,
-        totalCalories: calories.total_burned_calories,
-      });
-    });
+    dayMap.set(key, existing);
   });
 
   const rows = Array.from(dayMap.values());
@@ -163,19 +183,47 @@ export default function DashboardPage() {
               <p style={{ fontWeight: "bold" }}>
                 Date: {row.date.toLocaleDateString()}
               </p>
-              <p>Steps: {row.steps != null ? row.steps : "N/A"}</p>
-              <p>
-                BMR calories:{" "}
-                {row.bmrCalories != null
-                  ? row.bmrCalories.toFixed(1)
-                  : "N/A"}
-              </p>
-              <p>
-                Total burned calories:{" "}
-                {row.totalCalories != null
-                  ? row.totalCalories.toFixed(1)
-                  : "N/A"}
-              </p>
+              
+              {/* Activity Metrics */}
+              <div style={{ marginTop: "0.5rem" }}>
+                <strong>Activity:</strong>
+                <p>Steps: {row.steps != null ? row.steps.toLocaleString() : "N/A"}</p>
+                <p>Distance: {row.distance != null ? `${(row.distance / 1000).toFixed(1)} km` : "N/A"}</p>
+                <p>Calories: {row.calories != null ? row.calories.toLocaleString() : "N/A"}</p>
+              </div>
+
+              {/* Heart Metrics */}
+              {(row.restingHr || row.hrv) && (
+                <div style={{ marginTop: "0.5rem" }}>
+                  <strong>Heart:</strong>
+                  {row.restingHr && <p>Resting HR: {row.restingHr} bpm</p>}
+                  {row.hrv && <p>HRV (RMSSD): {row.hrv} ms</p>}
+                </div>
+              )}
+
+              {/* Sleep Metrics */}
+              {row.sleepHours && (
+                <div style={{ marginTop: "0.5rem" }}>
+                  <strong>Sleep:</strong>
+                  <p>Sleep Duration: {row.sleepHours} hours</p>
+                </div>
+              )}
+
+              {/* Readiness/Recovery */}
+              {row.readinessScore && (
+                <div style={{ marginTop: "0.5rem" }}>
+                  <strong>Readiness:</strong>
+                  <p>Score: {row.readinessScore}/100</p>
+                </div>
+              )}
+
+              {/* BMR */}
+              {row.bmrCalories && (
+                <div style={{ marginTop: "0.5rem" }}>
+                  <strong>BMR:</strong>
+                  <p>BMR Calories: {row.bmrCalories.toLocaleString()}</p>
+                </div>
+              )}
             </div>
           ))}
         </section>

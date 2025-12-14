@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const API_BASE_URL = "https://optml-mvp.onrender.com"; // <- put your real Render backend URL here
+const API_BASE_URL = "http://3.9.23.74:4000"; // Backend running on machine IP
 
 export default function HomePage() {
   const [userId, setUserId] = useState("");
