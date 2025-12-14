@@ -1,10 +1,11 @@
 import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
+import { Reading, ReadingsResponse, APIError, DayRow } from "../types";
 
 const API_BASE_URL = "http://3.9.23.74:4000"; // Backend running on machine IP
 
-function buildDayRows(readings) {
-  const dayMap = new Map();
+function buildDayRows(readings: Reading[]): DayRow[] {
+  const dayMap = new Map<string, DayRow>();
   const today = new Date();
 
   readings.forEach((reading) => {
@@ -12,14 +13,14 @@ function buildDayRows(readings) {
     
     const dateStr = reading.date || reading.timestamp;
     const date = new Date(dateStr);
-    if (isNaN(date)) return;
+    if (isNaN(date.getTime())) return;
     // Skip future days
     if (date > today) return;
 
     const key = date.toISOString().slice(0, 10); // yyyy-mm-dd
     
     // Merge metrics if we already have data for this day
-    const existing = dayMap.get(key) || {
+    const existing: DayRow = dayMap.get(key) || {
       date,
       source: reading.source || "unknown",
       steps: null,
@@ -57,16 +58,16 @@ function buildDayRows(readings) {
   });
 
   const rows = Array.from(dayMap.values());
-  rows.sort((a, b) => b.date - a.date); // newest first
+  rows.sort((a, b) => b.date.getTime() - a.date.getTime()); // newest first
   return rows;
 }
 
-export default function DashboardPage() {
+export default function DashboardPage(): JSX.Element {
   const router = useRouter();
-  const [userId, setUserId] = useState("");
-  const [dayRows, setDayRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [userId, setUserId] = useState<string>("");
+  const [dayRows, setDayRows] = useState<DayRow[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Resolve userId
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!userId) return;
 
-    async function fetchReadings() {
+    async function fetchReadings(): Promise<void> {
       setLoading(true);
       setError(null);
 
@@ -109,17 +110,18 @@ export default function DashboardPage() {
             userId
           )}?limit=20`
         );
-        const data = await res.json();
+        const data: ReadingsResponse | APIError = await res.json();
 
         if (!res.ok) {
-          throw new Error(data.error || "Failed to fetch readings");
+          throw new Error((data as APIError).error || "Failed to fetch readings");
         }
 
-        const readings = Array.isArray(data.readings) ? data.readings : [];
+        const readingsData = data as ReadingsResponse;
+        const readings = Array.isArray(readingsData.readings) ? readingsData.readings : [];
         setDayRows(buildDayRows(readings));
       } catch (err) {
         console.error("Error fetching readings:", err);
-        setError(err.message || "Unknown error");
+        setError((err as Error).message || "Unknown error");
       } finally {
         setLoading(false);
       }
@@ -128,7 +130,7 @@ export default function DashboardPage() {
     fetchReadings();
   }, [userId]);
 
-  const handleBack = () => {
+  const handleBack = (): void => {
     router.push("/");
   };
 

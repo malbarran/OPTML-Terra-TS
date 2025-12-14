@@ -110,6 +110,22 @@ router.get('/:userId/history', async (req: Request, res: Response) => {
             });
             break;
 
+          case 'athlete':
+            apiResponse = await terraClient.athlete.fetch({
+              user_id: userMapping.terra_user_id,
+              to_webhook: false,
+            });
+            break;
+
+          case 'menstruation':
+            apiResponse = await terraClient.menstruation.fetch({
+              user_id: userMapping.terra_user_id,
+              start_date: startTimestamp,
+              end_date: endTimestamp,
+              to_webhook: false,
+            });
+            break;
+
           default:
             console.warn(`Unsupported data type: ${dataType}`);
             continue;

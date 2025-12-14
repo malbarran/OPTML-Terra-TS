@@ -72,4 +72,74 @@ router.post('/deconnect', async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /api/auth/integrations
+ * Get available Terra integrations
+ */
+router.get('/integrations', async (req: Request, res: Response) => {
+  try {
+    const response = await terraClient.integrations.fetch();
+    
+    return res.json({
+      success: true,
+      integrations: response.providers || response
+    });
+  } catch (err: any) {
+    console.error(
+      'Error fetching Terra integrations:',
+      err.response?.data || err.message || err
+    );
+    return res.status(500).json({ error: 'Failed to fetch integrations' });
+  }
+});
+
+/**
+ * GET /api/auth/users
+ * Get all connected Terra users
+ */
+router.get('/users', async (req: Request, res: Response) => {
+  try {
+    const response = await terraClient.user.getalluserids({
+      page: 1,
+      per_page: 100
+    });
+    
+    return res.json({
+      success: true,
+      users: (response as any).data?.results || (response as any).users || []
+    });
+  } catch (err: any) {
+    console.error(
+      'Error fetching Terra users:',
+      err.response?.data || err.message || err
+    );
+    return res.status(500).json({ error: 'Failed to fetch users' });
+  }
+});
+
+/**
+ * GET /api/auth/user-info/:terraUserId
+ * Get specific user information
+ */
+router.get('/user-info/:terraUserId', async (req: Request, res: Response) => {
+  const { terraUserId } = req.params;
+
+  try {
+    const response = await terraClient.user.getinfoforuserid({
+      user_id: terraUserId
+    });
+    
+    return res.json({
+      success: true,
+      user: Array.isArray(response) ? response[0] : response
+    });
+  } catch (err: any) {
+    console.error(
+      'Error fetching Terra user info:',
+      err.response?.data || err.message || err
+    );
+    return res.status(500).json({ error: 'Failed to fetch user info' });
+  }
+});
+
 export default router;

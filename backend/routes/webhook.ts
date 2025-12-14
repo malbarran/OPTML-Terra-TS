@@ -115,6 +115,20 @@ function handleWebhook(req: Request, res: Response) {
   });
 }
 
+/**
+ * GET /api/terra/status
+ * Simple status check for Terra integration
+ */
+router.get('/status', (req: Request, res: Response) => {
+  return res.json({
+    status: 'ok',
+    message: 'Terra webhook endpoint ready',
+    timestamp: new Date().toISOString(),
+    webhook_secret_configured: !!process.env.TERRA_WEBHOOK_SECRET,
+    terra_api_configured: !!(process.env.TERRA_API_KEY && process.env.TERRA_DEV_ID)
+  });
+});
+
 // Support both /api/terra and /api/terra/webhook
 router.post('/', handleWebhook);
 router.post('/webhook', handleWebhook);

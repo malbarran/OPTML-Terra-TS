@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
+import { ConnectResponse, APIError } from "../types";
 
 const API_BASE_URL = "http://3.9.23.74:4000"; // Backend running on machine IP
 
-export default function HomePage() {
-  const [userId, setUserId] = useState("");
-  const [connectUrl, setConnectUrl] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+export default function HomePage(): JSX.Element {
+  const [userId, setUserId] = useState<string>("");
+  const [connectUrl, setConnectUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Optional: load saved user ID from localStorage
   useEffect(() => {
@@ -16,7 +17,7 @@ export default function HomePage() {
     }
   }, []);
 
-  const handleSaveUser = () => {
+  const handleSaveUser = (): void => {
     const trimmed = userId.trim();
     if (!trimmed) {
       alert("Enter a user ID first (e.g. mitz-001)");
@@ -26,7 +27,7 @@ export default function HomePage() {
     alert(`Saved user ID: ${trimmed}`);
   };
 
-  const handleGetConnectLink = async () => {
+  const handleGetConnectLink = async (): Promise<void> => {
     const trimmed = userId.trim();
     if (!trimmed) {
       alert("Enter a user ID first (e.g. mitz-001)");
@@ -44,31 +45,32 @@ export default function HomePage() {
         )}`
       );
 
-      const data = await res.json();
+      const data: ConnectResponse | APIError = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to get Terra connect link");
+        throw new Error((data as APIError).error || "Failed to get Terra connect link");
       }
 
-      if (!data.connectUrl) {
+      const connectData = data as ConnectResponse;
+      if (!connectData.connectUrl) {
         throw new Error("No connectUrl returned from backend");
       }
 
-      setConnectUrl(data.connectUrl);
+      setConnectUrl(connectData.connectUrl);
     } catch (err) {
       console.error("Error getting Terra connect link:", err);
-      setError(err.message || "Unknown error");
+      setError((err as Error).message || "Unknown error");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleOpenWidget = () => {
+  const handleOpenWidget = (): void => {
     if (!connectUrl) return;
     window.open(connectUrl, "_blank", "noopener,noreferrer");
   };
 
-  const handleGoToDashboard = () => {
+  const handleGoToDashboard = (): void => {
     const trimmed = userId.trim();
     if (!trimmed) {
       alert("Enter a user ID first (e.g. mitz-001)");
