@@ -20,11 +20,16 @@ router.get('/connect-link', async (req: Request, res: Response) => {
   }
 
   try {
+    const frontendBaseUrl = process.env.FRONTEND_BASE_URL || 'http://localhost:3000';
+    const successRedirectUrl =
+      process.env.TERRA_SUCCESS_URL || `${frontendBaseUrl}/success`;
+    const failureRedirectUrl =
+      process.env.TERRA_FAILURE_URL || `${frontendBaseUrl}/error`;
     const response = await terraClient.authentication.generatewidgetsession({
       reference_id: userId,
       language: 'en',
-      auth_success_redirect_url: process.env.TERRA_SUCCESS_URL || 'http://3.9.23.74:3000/success',
-      auth_failure_redirect_url: process.env.TERRA_FAILURE_URL || 'http://3.9.23.74:3000/error',
+      auth_success_redirect_url: successRedirectUrl,
+      auth_failure_redirect_url: failureRedirectUrl,
     });
 
     const connectUrl = response.url;
@@ -143,3 +148,4 @@ router.get('/user-info/:terraUserId', async (req: Request, res: Response) => {
 });
 
 export default router;
+
