@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ConnectResponse, APIError } from "../types";
 
-const API_BASE_URL = "http://3.9.23.74:4000"; // Backend running on machine IP
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
 
 export default function HomePage(): JSX.Element {
   const [userId, setUserId] = useState<string>("");
@@ -122,4 +122,5 @@ export default function HomePage(): JSX.Element {
       <button onClick={handleGoToDashboard}>Go to dashboard</button>
     </main>
   );
+
 }
