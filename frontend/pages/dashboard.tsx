@@ -2,7 +2,7 @@ import { useRouter } from "next/router";
 import { useState, useEffect } from "react";
 import { Reading, ReadingsResponse, APIError, DayRow } from "../types";
 
-const API_BASE_URL = "http://3.9.23.74:4000"; // Backend running on machine IP
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
 
 function buildDayRows(readings: Reading[]): DayRow[] {
   const dayMap = new Map<string, DayRow>();
@@ -232,4 +232,5 @@ export default function DashboardPage(): JSX.Element {
       )}
     </main>
   );
+
 }
