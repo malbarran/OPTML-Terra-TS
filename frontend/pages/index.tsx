@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ConnectResponse, APIError } from "../types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "https://optml-mvp.onrender.com";
 
 export default function HomePage(): JSX.Element {
   const [userId, setUserId] = useState<string>("");
@@ -124,3 +124,4 @@ export default function HomePage(): JSX.Element {
   );
 
 }
+
