@@ -20,7 +20,7 @@ router.get('/connect-link', async (req: Request, res: Response) => {
   }
 
   try {
-    const frontendBaseUrl = process.env.FRONTEND_BASE_URL || 'http://localhost:3000';
+    const frontendBaseUrl = process.env.FRONTEND_BASE_URL || 'https://optml-mvp.onrender.com';
     const successRedirectUrl =
       process.env.TERRA_SUCCESS_URL || `${frontendBaseUrl}/success`;
     const failureRedirectUrl =
@@ -148,4 +148,5 @@ router.get('/user-info/:terraUserId', async (req: Request, res: Response) => {
 });
 
 export default router;
+
 
